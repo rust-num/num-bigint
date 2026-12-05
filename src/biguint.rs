@@ -669,7 +669,10 @@ impl BigUint {
     /// Returns the integer in the requested base in big-endian digit order.
     /// The output is not given in a human readable alphabet but as a zero
     /// based `u8` number.
-    /// `radix` must be in the range `2...256`.
+    ///
+    /// # Panics
+    ///
+    /// This method may panic if `radix` is outside the valid range of `2..=256`.
     ///
     /// # Examples
     ///
@@ -690,7 +693,10 @@ impl BigUint {
     /// Returns the integer in the requested base in little-endian digit order.
     /// The output is not given in a human readable alphabet but as a zero
     /// based u8 number.
-    /// `radix` must be in the range `2...256`.
+    ///
+    /// # Panics
+    ///
+    /// This method may panic if `radix` is outside the valid range of `2..=256`.
     ///
     /// # Examples
     ///
