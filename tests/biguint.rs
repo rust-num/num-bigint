@@ -733,6 +733,21 @@ fn test_convert_f64() {
     assert_eq!(BigInt::from(weird).to_f64(), Some(weird as f64));
     assert_eq!(BigInt::from(weird + 1).to_f64(), Some((weird + 1) as f64));
 
+    // a set bit below the top 64 bits must still push a tie upwards,
+    // wherever the top bit lands within a BigDigit
+    for top in [128u32, 129, 150, 191, 192, 200, 255] {
+        let half_ulp = top - 53; // f64 keeps 53 significant bits
+        let tie = (BigUint::one() << top) + (BigUint::one() << half_ulp);
+        let down = pow(2.0_f64, top as usize);
+        let up = down + pow(2.0_f64, (half_ulp + 1) as usize);
+        assert_eq!(tie.to_f64(), Some(down));
+        for low in 0..half_ulp {
+            let b = &tie + (BigUint::one() << low);
+            assert_eq!(b.to_f64(), Some(up), "top = {}, low = {}", top, low);
+            assert_eq!((-BigInt::from(b)).to_f64(), Some(-up));
+        }
+    }
+
     // rounding
     assert_eq!(BigUint::from_f64(-1.0), None);
     assert_eq!(BigUint::from_f64(-0.99999), Some(BigUint::zero()));
