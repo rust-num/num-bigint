@@ -464,6 +464,7 @@ fn ntt2_single_block<const P: u64, const INV: bool, const TWIDDLE: bool>(px: &mu
     let (a, b) = px.split_at_mut(s1);
     zip(a, b).for_each(|(a, b)| {
         [*a, *b] = ntt2_kernel::<P, INV, TWIDDLE>(*a, *b, w1);
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
     });
 }
 
@@ -500,6 +501,7 @@ fn ntt3_single_block<const P: u64, const INV: bool, const TWIDDLE: bool>(px: &mu
     let (b, c) = rest.split_at_mut(s1);
     zip(zip(a, b), c).for_each(|((a, b), c)| {
         [*a, *b, *c] = ntt3_kernel::<P, INV, TWIDDLE>(*a, *b, *c, w);
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
     });
 }
 
@@ -546,6 +548,7 @@ fn ntt4_single_block<const P: u64, const INV: bool, const TWIDDLE: bool>(px: &mu
     let (c, d) = rest.split_at_mut(s1);
     zip(zip(zip(a, b), c), d).for_each(|(((a, b), c), d)| {
         [*a, *b, *c, *d] = ntt4_kernel::<P, INV, TWIDDLE>(*a, *b, *c, *d, w);
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
     });
 }
 
@@ -608,6 +611,7 @@ fn ntt5_single_block<const P: u64, const INV: bool, const TWIDDLE: bool>(px: &mu
     let (d, e) = rest.split_at_mut(s1);
     zip(zip(zip(zip(a, b), c), d), e).for_each(|((((a, b), c), d), e)| {
         [*a, *b, *c, *d, *e] = ntt5_kernel::<P, INV, TWIDDLE>(*a, *b, *c, *d, *e, w);
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
     });
 }
 
@@ -666,6 +670,7 @@ fn ntt6_single_block<const P: u64, const INV: bool, const TWIDDLE: bool>(px: &mu
     let (e, f) = rest.split_at_mut(s1);
     zip(zip(zip(zip(zip(a, b), c), d), e), f).for_each(|(((((a, b), c), d), e), f)| {
         [*a, *b, *c, *d, *e, *f] = ntt6_kernel::<P, INV, TWIDDLE>(*a, *b, *c, *d, *e, *f, w);
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
     });
 }
 
