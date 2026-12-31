@@ -623,6 +623,73 @@ impl CheckedMul for BigUint {
 
 impl_product_iter_type!(BigUint);
 
+impl BigUint {
+    /// Computes `(self * word) << shift` directly in the result allocation.
+    ///
+    /// ```
+    /// use num_bigint::BigUint;
+    /// let x = BigUint::from(123u32);
+    /// assert_eq!(x.mul_shifted_u32(17, 93), (&x * 17u32) << 93u32);
+    /// ```
+    pub fn mul_shifted_u32(&self, word: u32, shift: u64) -> Self {
+        use alloc::vec::Vec;
+
+        if word == 0 || self.is_zero() {
+            return Self::ZERO;
+        }
+
+        let bits = u64::from(big_digit::BITS);
+        let skip = usize::try_from(shift / bits).expect("capacity overflow");
+        let rem = shift % bits;
+        let split = rem > bits - u64::from(u32::BITS);
+        let extra = 1 + usize::from(split);
+        let len = skip.saturating_add(self.data.len()).saturating_add(extra);
+        let mut out = Vec::with_capacity(len);
+        out.resize(skip, 0);
+
+        // Keep padding outside the carry chain. When the coefficient fits
+        // in one digit the whole residual shift can travel with it.
+        let mut carry = 0;
+        if !split {
+            let factor = BigDigit::from(word) << rem;
+            out.extend(
+                self.data
+                    .iter()
+                    .map(|&x| mul_with_carry(x, factor, &mut carry)),
+            );
+            out.push(carry as BigDigit);
+        } else {
+            // Shift the product digits as they are generated. The shifted
+            // bits and the multiplication carry are independent.
+            let mut pending = 0;
+            out.extend(self.data.iter().map(|&x| {
+                let low = mul_with_carry(x, BigDigit::from(word), &mut carry);
+                let digit = (low << rem) | pending;
+                pending = low >> (bits - rem);
+                digit
+            }));
+            let high = carry as BigDigit;
+            out.push((high << rem) | pending);
+            out.push(high >> (bits - rem));
+        }
+        biguint_from_vec(out)
+    }
+}
+
+#[test]
+fn test_mul_shifted_u32() {
+    let dense = BigUint::from_slice(&[u32::MAX; 129]);
+    let mixed = BigUint::from_slice(&[1, 0, u32::MAX, 0x1234_5678, 3]);
+    for x in [BigUint::ZERO, BigUint::from(7u32), mixed, dense] {
+        for word in [0, 1, 3, 0x8000_0000, 0xdead_beef, u32::MAX] {
+            let product = &x * word;
+            for shift in 0u64..192 {
+                assert_eq!(x.mul_shifted_u32(word, shift), &product << shift);
+            }
+        }
+    }
+}
+
 #[test]
 fn test_sub_sign() {
     use crate::BigInt;
